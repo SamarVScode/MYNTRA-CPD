@@ -1,17 +1,7 @@
-import React, { useRef, useState } from 'react';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import React from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { motion } from 'framer-motion';
-import {
-  ExternalLink,
-  CheckCircle2,
-  AlertTriangle,
-  Clock,
-  UploadCloud,
-  FileSpreadsheet,
-  KeyRound,
-  Loader2,
-  Zap,
-} from 'lucide-react';
+import { ExternalLink, CheckCircle2, AlertTriangle, Clock } from 'lucide-react';
 import { api } from '../api/client.js';
 import { fmtDateTime, fmtFullDate, fmtNum } from '../utils/format.js';
 
@@ -37,181 +27,9 @@ function StatusPill({ status }) {
   );
 }
 
-function FastExcelUploadCard({ maxDate }) {
-  const queryClient = useQueryClient();
-  const fileRef = useRef(null);
-  const [file, setFile] = useState(null);
-  const [dragOver, setDragOver] = useState(false);
-  const [reportDate, setReportDate] = useState(maxDate || new Date().toISOString().slice(0, 10));
-  const [adminKey, setAdminKey] = useState(() => sessionStorage.getItem('cpd_admin_key') || '');
-  const [result, setResult] = useState(null);
-
-  const uploadMutation = useMutation({
-    mutationFn: () => api.ingestExcel(file, reportDate, adminKey.trim()),
-    onSuccess: (data) => {
-      sessionStorage.setItem('cpd_admin_key', adminKey.trim());
-      setResult({ ok: true, data });
-      setFile(null);
-      queryClient.invalidateQueries();
-    },
-    onError: (err) => {
-      setResult({ ok: false, message: err.message });
-    },
-  });
-
-  const onDrop = (e) => {
-    e.preventDefault();
-    setDragOver(false);
-    const f = e.dataTransfer.files?.[0];
-    if (f) {
-      setFile(f);
-      setResult(null);
-    }
-  };
-
-  return (
-    <div className="panel p-4 sm:p-5 space-y-4">
-      <div className="flex flex-wrap items-start justify-between gap-2">
-        <div>
-          <h2 className="font-display text-base font-bold text-ink-primary flex items-center gap-2">
-            <Zap className="w-4 h-4 text-signal" />
-            Direct Excel / ODS Fast Ingest
-          </h2>
-          <p className="text-xs text-ink-muted">
-            Powered by Rust <code>python-calamine</code> on Render — parses ~8.8 MB in ~5s, excludes Delivered, saves atomically to Supabase
-          </p>
-        </div>
-      </div>
-
-      {/* Dropzone */}
-      <div
-        onDragOver={(e) => {
-          e.preventDefault();
-          setDragOver(true);
-        }}
-        onDragLeave={() => setDragOver(false)}
-        onDrop={onDrop}
-        onClick={() => fileRef.current?.click()}
-        className={`rounded-xl border-2 border-dashed p-5 text-center cursor-pointer transition-all ${
-          dragOver
-            ? 'border-signal bg-signal-soft'
-            : file
-            ? 'border-emerald-500/60 bg-emerald-500/5'
-            : 'border-line bg-elevated hover:border-ink-muted/60'
-        }`}
-      >
-        <input
-          ref={fileRef}
-          type="file"
-          accept=".xlsx,.xlsm,.xlsb,.xls,.ods"
-          className="hidden"
-          onChange={(e) => {
-            setFile(e.target.files?.[0] || null);
-            setResult(null);
-          }}
-        />
-        {file ? (
-          <div className="inline-flex items-center gap-2.5 text-sm font-medium text-ink-primary">
-            <FileSpreadsheet className="w-5 h-5 text-emerald-600" />
-            <span>{file.name}</span>
-            <span className="font-mono text-xs text-ink-muted">
-              ({(file.size / (1024 * 1024)).toFixed(2)} MB)
-            </span>
-          </div>
-        ) : (
-          <div className="space-y-1">
-            <UploadCloud className="w-6 h-6 text-ink-muted mx-auto" />
-            <p className="text-xs font-medium text-ink-secondary">
-              Drop daily <code>.xlsx</code> or <code>.ods</code> file here, or click to browse
-            </p>
-            <p className="text-[11px] text-ink-muted">Max 50 MB · Only aggregated counts leave memory</p>
-          </div>
-        )}
-      </div>
-
-      {/* Controls */}
-      <div className="flex flex-wrap items-end gap-3">
-        <div>
-          <label className="block text-[10px] font-mono font-semibold uppercase tracking-widest text-ink-muted mb-1">
-            Report Date
-          </label>
-          <input
-            type="date"
-            value={reportDate}
-            onChange={(e) => setReportDate(e.target.value)}
-            className="px-2.5 py-1.5 text-xs font-mono border border-line rounded-lg bg-elevated text-ink-primary focus:outline-none focus:ring-2 focus:ring-signal/40"
-          />
-        </div>
-        <div>
-          <label className="block text-[10px] font-mono font-semibold uppercase tracking-widest text-ink-muted mb-1">
-            Admin Key
-          </label>
-          <div className="relative">
-            <KeyRound className="w-3.5 h-3.5 text-ink-muted absolute left-2.5 top-1/2 -translate-y-1/2" />
-            <input
-              type="password"
-              value={adminKey}
-              onChange={(e) => setAdminKey(e.target.value)}
-              placeholder="ADMIN_TRIGGER_KEY"
-              className="pl-8 pr-3 py-1.5 text-xs font-mono border border-line rounded-lg bg-elevated text-ink-primary w-48 focus:outline-none focus:ring-2 focus:ring-signal/40"
-            />
-          </div>
-        </div>
-        <button
-          type="button"
-          disabled={!file || !adminKey.trim() || !reportDate || uploadMutation.isPending}
-          onClick={() => uploadMutation.mutate()}
-          className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-lg text-xs font-semibold text-white disabled:opacity-45 transition-opacity"
-          style={{ backgroundColor: 'var(--accent-signal)' }}
-        >
-          {uploadMutation.isPending ? (
-            <>
-              <Loader2 className="w-3.5 h-3.5 animate-spin" />
-              Parsing &amp; Saving...
-            </>
-          ) : (
-            <>
-              <UploadCloud className="w-3.5 h-3.5" />
-              Parse &amp; Ingest
-            </>
-          )}
-        </button>
-      </div>
-
-      {result && (
-        <motion.div
-          initial={{ opacity: 0, y: 4 }}
-          animate={{ opacity: 1, y: 0 }}
-          className={`px-3.5 py-2.5 rounded-xl text-xs border ${
-            result.ok
-              ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-800 dark:text-emerald-200'
-              : 'bg-rose-500/10 border-rose-500/30 text-rose-700 dark:text-rose-200'
-          }`}
-        >
-          {result.ok ? (
-            <div className="space-y-1">
-              <div>
-                <strong>{fmtFullDate(result.data.report_date)}</strong> ingested in{' '}
-                <strong className="font-mono">{(result.data.parse_ms / 1000).toFixed(2)}s</strong> ·{' '}
-                <strong className="font-mono">{fmtNum(result.data.db?.total_breaches)}</strong> breaches ·{' '}
-                <strong className="font-mono">{fmtNum(result.data.db?.aggregated_rows_saved)}</strong> rows saved ·{' '}
-                <strong className="font-mono">{fmtNum(result.data.excluded_delivered_count)}</strong> Delivered excluded
-              </div>
-              {result.data.by_region && (
-                <div className="font-mono text-[11px] opacity-85">
-                  East: {fmtNum(result.data.by_region.East)} · North: {fmtNum(result.data.by_region.North)} · West: {fmtNum(result.data.by_region.West)} · South: {fmtNum(result.data.by_region.South)}
-                </div>
-              )}
-            </div>
-          ) : (
-            result.message
-          )}
-        </motion.div>
-      )}
-    </div>
-  );
-}
-
+/**
+ * Pure read-only Data Status page (no uploads, no admin keys, no triggers).
+ */
 export default function SyncHealth({ meta, filters }) {
   const recentRuns = meta?.recent_runs || [];
 
@@ -230,15 +48,15 @@ export default function SyncHealth({ meta, filters }) {
       transition={{ duration: 0.28 }}
       className="space-y-4"
     >
-      {/* Timeline Strip */}
+      {/* Sync Health Timeline Strip */}
       {recentRuns.length > 0 && (
         <div className="panel p-4">
           <div className="flex items-center justify-between mb-2.5">
             <span className="font-display text-sm font-bold text-ink-primary">
-              Sync Health Timeline
+              Pipeline Sync Timeline
             </span>
             <span className="font-mono text-[10px] uppercase tracking-widest text-ink-muted">
-              Last {recentRuns.length} runs (newest left)
+              Last {recentRuns.length} syncs (newest left)
             </span>
           </div>
           <div className="flex items-center gap-1.5 overflow-x-auto pb-1">
@@ -262,9 +80,6 @@ export default function SyncHealth({ meta, filters }) {
         </div>
       )}
 
-      {/* Fast Direct Excel Upload */}
-      <FastExcelUploadCard maxDate={meta?.max_date} />
-
       {/* Unmapped DCs QA table */}
       <div className="panel overflow-hidden">
         <div className="p-4 border-b border-line flex items-center justify-between">
@@ -273,7 +88,7 @@ export default function SyncHealth({ meta, filters }) {
               Unmapped DCs (Selected Range)
             </h2>
             <p className="text-[11px] text-ink-muted">
-              DCs appearing in reports that are missing from Supabase <code>dc_mapping</code>
+              DCs appearing in daily reports that are not yet mapped in <code>dc_mapping</code>
             </p>
           </div>
           <span
@@ -318,12 +133,12 @@ export default function SyncHealth({ meta, filters }) {
         )}
       </div>
 
-      {/* Recent runs table */}
+      {/* Recent runs table (read-only) */}
       <div className="panel overflow-hidden">
         <div className="p-4 border-b border-line">
-          <h2 className="font-display text-sm font-bold text-ink-primary">Recent Ingestion Runs</h2>
+          <h2 className="font-display text-sm font-bold text-ink-primary">Data Freshness Log</h2>
           <p className="text-[11px] text-ink-muted">
-            Last 20 runs — click Source Sheet link for raw AWB drill-down
+            Last 20 automated updates — click Source Sheet link to view raw AWBs
           </p>
         </div>
         <div className="overflow-x-auto">
@@ -338,14 +153,14 @@ export default function SyncHealth({ meta, filters }) {
                 <th className="py-2.5 px-3 text-right">DB Rows</th>
                 <th className="py-2.5 px-3 text-right">Unmapped</th>
                 <th className="py-2.5 px-3">Processed</th>
-                <th className="py-2.5 px-4">Source / Note</th>
+                <th className="py-2.5 px-4">Source Sheet</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-line">
               {recentRuns.length === 0 ? (
                 <tr>
                   <td colSpan={9} className="py-10 text-center text-sm text-ink-muted">
-                    No runs logged yet. Upload a workbook above or run GAS.
+                    No data snapshots logged yet.
                   </td>
                 </tr>
               ) : (
@@ -389,7 +204,7 @@ export default function SyncHealth({ meta, filters }) {
                         </a>
                       ) : (
                         <span className="text-ink-muted font-mono text-[11px]">
-                          {run.email_subject || run.error_message || '—'}
+                          {run.error_message || '—'}
                         </span>
                       )}
                     </td>

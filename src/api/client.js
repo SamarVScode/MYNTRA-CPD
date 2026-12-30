@@ -40,38 +40,4 @@ export const api = {
   statuses: (filters) => apiGet('/api/dashboard/statuses', filters),
   statusTrend: (filters) => apiGet('/api/dashboard/status-trend', filters),
   unmapped: (range) => apiGet('/api/dashboard/unmapped', range),
-  ingestExcel: async (file, reportDate, adminKey) => {
-    const form = new FormData();
-    form.append('file', file);
-    form.append('report_date', reportDate);
-    const res = await fetch(`${API_BASE}/api/internal/ingest-excel`, {
-      method: 'POST',
-      headers: {
-        Accept: 'application/json',
-        'X-Admin-Key': adminKey || '',
-      },
-      body: form,
-    });
-    const data = await res.json().catch(() => ({}));
-    if (!res.ok) {
-      throw new Error(data?.error || `Upload failed (${res.status})`);
-    }
-    return data;
-  },
-  triggerIngest: async (body, adminKey) => {
-    const res = await fetch(`${API_BASE}/api/internal/trigger-ingest`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Accept: 'application/json',
-        'X-Admin-Key': adminKey || '',
-      },
-      body: JSON.stringify(body),
-    });
-    const data = await res.json().catch(() => ({}));
-    if (!res.ok) {
-      throw new Error(data?.error || `Trigger failed (${res.status})`);
-    }
-    return data;
-  },
 };

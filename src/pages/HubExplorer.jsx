@@ -2,9 +2,20 @@ import React, { useEffect, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { motion } from 'framer-motion';
 import { Search, Download, ArrowUpDown, ChevronLeft, ChevronRight } from 'lucide-react';
+import {
+  ResponsiveContainer,
+  BarChart,
+  Bar,
+  Cell,
+  XAxis,
+  YAxis,
+  CartesianGrid,
+  Tooltip,
+} from 'recharts';
 import { api } from '../api/client.js';
+import ChartTooltip from '../components/ChartTooltip.jsx';
 import HubDetailDrawer from '../components/HubDetailDrawer.jsx';
-import { downloadCsv, fmtNum, fmtPct, prettyStatus, ZONE_COLORS } from '../utils/format.js';
+import { downloadCsv, fmtCompact, fmtNum, fmtPct, prettyStatus, ZONE_COLORS } from '../utils/format.js';
 
 const GROUP_OPTIONS = [
   { id: 'dc_code', label: 'DC Code' },
@@ -153,6 +164,50 @@ export default function HubExplorer({ filters, onApplyFilter }) {
             </button>
           </div>
         </div>
+
+        {/* Dynamic Top-12 Bar Graph for selected hierarchy level */}
+        {rows.length > 0 && (
+          <div className="p-4 border-b border-line">
+            <div className="flex items-center justify-between mb-2">
+              <span className="font-display text-xs font-bold uppercase tracking-wider text-ink-secondary">
+                Top {Math.min(12, rows.length)} by {GROUP_OPTIONS.find((g) => g.id === groupBy)?.label}
+              </span>
+              <span className="font-mono text-[10px] text-ink-muted">Click a bar to open detail drawer</span>
+            </div>
+            <div className="h-56">
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart data={rows.slice(0, 12)} margin={{ top: 6, right: 12, left: -10, bottom: 26 }}>
+                  <CartesianGrid strokeDasharray="3 3" stroke="var(--grid-line)" vertical={false} />
+                  <XAxis
+                    dataKey="group_key"
+                    angle={-22}
+                    textAnchor="end"
+                    interval={0}
+                    height={54}
+                    tick={{ fontSize: 10, fill: 'var(--text-muted)' }}
+                    axisLine={false}
+                    tickLine={false}
+                  />
+                  <YAxis tick={{ fontSize: 10, fill: 'var(--text-muted)' }} axisLine={false} tickLine={false} tickFormatter={fmtCompact} />
+                  <Tooltip content={<ChartTooltip />} />
+                  <Bar
+                    dataKey="breach_count"
+                    name="Breaches"
+                    radius={[5, 5, 0, 0]}
+                    barSize={28}
+                    className="cursor-pointer"
+                    animationDuration={700}
+                    onClick={(d) => d?.payload && setSelectedItem(d.payload)}
+                  >
+                    {rows.slice(0, 12).map((entry) => (
+                      <Cell key={entry.group_key} fill={ZONE_COLORS[entry.zone] || 'var(--accent-signal)'} />
+                    ))}
+                  </Bar>
+                </BarChart>
+              </ResponsiveContainer>
+            </div>
+          </div>
+        )}
 
         {/* Summary strip */}
         <div className="px-4 py-2 bg-elevated border-b border-line flex items-center justify-between text-[11px] font-mono text-ink-muted">

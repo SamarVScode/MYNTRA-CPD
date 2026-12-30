@@ -28,6 +28,7 @@ import AnimatedCounter from '../components/AnimatedCounter.jsx';
 import RadialRing from '../components/RadialRing.jsx';
 import ChartTooltip from '../components/ChartTooltip.jsx';
 import {
+  aggregateTrend,
   fmtCompact,
   fmtNum,
   fmtPct,
@@ -55,6 +56,7 @@ export default function Overview({
   onSelectLead,
 }) {
   const [trendMode, setTrendMode] = useState('total'); // 'total' | 'zone'
+  const [granularity, setGranularity] = useState('daily'); // 'daily' | 'rolling7' | 'weekly' | 'monthly'
 
   const kpiQuery = useQuery({
     queryKey: ['kpis', filters],
@@ -93,10 +95,7 @@ export default function Overview({
   });
 
   const kpis = kpiQuery.data;
-  const trendData = (trendQuery.data || []).map((d) => ({
-    ...d,
-    label: fmtShortDate(d.report_date),
-  }));
+  const trendData = aggregateTrend(trendQuery.data || [], granularity);
   const zoneTrendData = (zoneTrendQuery.data || []).map((d) => ({
     ...d,
     label: fmtShortDate(d.report_date),
@@ -285,12 +284,48 @@ export default function Overview({
                 Daily Breach Trajectory
               </h2>
               <p className="text-xs text-ink-muted">
-                {trendMode === 'total'
-                  ? 'Aggregate breach volume across active filters'
-                  : 'Daily volume stacked by Zone (North · South · West · East)'}
+                {trendMode === 'zone'
+                  ? 'Daily volume stacked by Zone (North · South · West · East)'
+                  : granularity === 'daily'
+                  ? 'Day-by-day breach volume'
+                  : granularity === 'rolling7'
+                  ? 'Daily bars with 7-day rolling average line'
+                  : granularity === 'weekly'
+                  ? 'Aggregated ISO weekly totals'
+                  : 'Aggregated monthly totals'}
               </p>
             </div>
-            <div className="inline-flex rounded-lg border border-line bg-elevated p-0.5">
+            <div className="flex flex-wrap items-center gap-2">
+              {trendMode === 'total' && (
+                <div className="inline-flex rounded-lg border border-line bg-elevated p-0.5">
+                  {[
+                    { id: 'daily', label: 'Daily' },
+                    { id: 'rolling7', label: '7D Avg' },
+                    { id: 'weekly', label: 'Weekly' },
+                    { id: 'monthly', label: 'Monthly' },
+                  ].map((g) => (
+                    <button
+                      key={g.id}
+                      type="button"
+                      onClick={() => setGranularity(g.id)}
+                      className={`relative px-2 py-1 text-[11px] font-mono font-medium rounded-md transition-colors ${
+                        granularity === g.id ? 'text-white' : 'text-ink-muted hover:text-ink-primary'
+                      }`}
+                    >
+                      {granularity === g.id && (
+                        <motion.span
+                          layoutId="granularityPill"
+                          transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+                          className="absolute inset-0 rounded-md"
+                          style={{ backgroundColor: 'var(--text-primary)' }}
+                        />
+                      )}
+                      <span className="relative z-10">{g.label}</span>
+                    </button>
+                  ))}
+                </div>
+              )}
+              <div className="inline-flex rounded-lg border border-line bg-elevated p-0.5">
               {[
                 { id: 'total', label: 'Total' },
                 { id: 'zone', label: 'By Zone' },
@@ -315,6 +350,7 @@ export default function Overview({
                 </button>
               ))}
             </div>
+            </div>
           </div>
 
           <div className="h-64 sm:h-72">
@@ -323,6 +359,23 @@ export default function Overview({
                 <div className="h-full flex items-center justify-center text-sm text-ink-muted">
                   No data in selected window
                 </div>
+              ) : granularity === 'weekly' || granularity === 'monthly' ? (
+                <ResponsiveContainer width="100%" height="100%">
+                  <BarChart data={trendData} margin={{ top: 8, right: 12, left: -8, bottom: 0 }}>
+                    <CartesianGrid strokeDasharray="3 3" stroke="var(--grid-line)" vertical={false} />
+                    <XAxis dataKey="label" tick={{ fontSize: 11, fill: 'var(--text-muted)' }} axisLine={false} tickLine={false} />
+                    <YAxis tick={{ fontSize: 11, fill: 'var(--text-muted)' }} axisLine={false} tickLine={false} tickFormatter={fmtCompact} />
+                    <Tooltip content={<ChartTooltip />} />
+                    <Bar
+                      dataKey="total_breaches"
+                      name={granularity === 'weekly' ? 'Weekly Breaches' : 'Monthly Breaches'}
+                      fill="var(--accent-signal)"
+                      radius={[6, 6, 0, 0]}
+                      barSize={42}
+                      animationDuration={750}
+                    />
+                  </BarChart>
+                </ResponsiveContainer>
               ) : (
                 <ResponsiveContainer width="100%" height="100%">
                   <AreaChart data={trendData} margin={{ top: 8, right: 12, left: -8, bottom: 0 }}>
@@ -339,14 +392,25 @@ export default function Overview({
                     <Area
                       type="monotone"
                       dataKey="total_breaches"
-                      name="Breaches"
+                      name="Daily Breaches"
                       stroke="var(--accent-signal)"
-                      strokeWidth={2.4}
+                      strokeWidth={granularity === 'rolling7' ? 1.5 : 2.4}
                       fill="url(#signalArea)"
                       animationDuration={750}
                       dot={trendData.length <= 16 ? { r: 3.5, fill: 'var(--accent-signal)', strokeWidth: 0 } : false}
                       activeDot={{ r: 5.5, fill: 'var(--accent-signal)', stroke: 'var(--bg-surface)', strokeWidth: 2 }}
                     />
+                    {granularity === 'rolling7' && (
+                      <Area
+                        type="monotone"
+                        dataKey="rolling_avg"
+                        name="7D Rolling Avg"
+                        stroke="#0284c7"
+                        strokeWidth={2.5}
+                        fill="none"
+                        animationDuration={800}
+                      />
+                    )}
                   </AreaChart>
                 </ResponsiveContainer>
               )

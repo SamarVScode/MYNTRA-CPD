@@ -1,7 +1,16 @@
 import React, { Suspense, lazy, useEffect, useState } from 'react';
 import { useIsFetching, useQuery, useQueryClient } from '@tanstack/react-query';
 import { AnimatePresence, MotionConfig, motion } from 'framer-motion';
-import { LayoutDashboard, Building2, Tags, ShieldCheck, Loader2, AlertCircle, Activity } from 'lucide-react';
+import {
+  LayoutDashboard,
+  ArrowRightLeft,
+  Building2,
+  Tags,
+  ShieldCheck,
+  Loader2,
+  AlertCircle,
+  Activity,
+} from 'lucide-react';
 import { api } from './api/client.js';
 import DataHealthBadge from './components/DataHealthBadge.jsx';
 import ThemeToggle from './components/ThemeToggle.jsx';
@@ -9,17 +18,18 @@ import FilterBar from './components/FilterBar.jsx';
 import HubDetailDrawer from './components/HubDetailDrawer.jsx';
 import { subtractDays } from './utils/format.js';
 
-// Code-split heavy tabs so initial paint is ultra-fast
 const Overview = lazy(() => import('./pages/Overview.jsx'));
+const DateComparison = lazy(() => import('./pages/DateComparison.jsx'));
 const HubExplorer = lazy(() => import('./pages/HubExplorer.jsx'));
 const StatusBreakdown = lazy(() => import('./pages/StatusBreakdown.jsx'));
 const SyncHealth = lazy(() => import('./pages/SyncHealth.jsx'));
 
 const TABS = [
   { id: 'overview', label: 'Overview', icon: LayoutDashboard },
-  { id: 'hubs', label: 'Hub Explorer', icon: Building2 },
+  { id: 'compare', label: 'Date Comparison', icon: ArrowRightLeft },
+  { id: 'hubs', label: 'Region & Hierarchy', icon: Building2 },
   { id: 'statuses', label: 'Status Analytics', icon: Tags },
-  { id: 'health', label: 'Sync & Upload', icon: ShieldCheck },
+  { id: 'health', label: 'Data Status', icon: ShieldCheck },
 ];
 
 const EMPTY_FILTERS = {
@@ -37,7 +47,7 @@ function TabLoader() {
   return (
     <div className="panel p-8 flex items-center justify-center gap-2.5 text-xs font-mono text-ink-muted">
       <Loader2 className="w-4 h-4 animate-spin text-signal" />
-      Loading module...
+      Loading analytics module...
     </div>
   );
 }
@@ -105,7 +115,7 @@ export default function App() {
   return (
     <MotionConfig reducedMotion="user">
       <div className="min-h-screen flex flex-col">
-        {/* Sticky Top Command Header */}
+        {/* Sticky Top Header */}
         <header className="sticky top-0 z-30 bg-surface/90 backdrop-blur-md border-b border-line">
           <div className="max-w-7xl mx-auto px-4 sm:px-6">
             <div className="h-14 flex items-center justify-between gap-4">
@@ -121,7 +131,7 @@ export default function App() {
                     CPD Breach Monitor
                   </h1>
                   <p className="font-mono text-[10px] uppercase tracking-widest text-ink-muted hidden sm:block leading-tight">
-                    Signal Control Room · Delivered Excluded
+                    Read-Only Analytics · Delivered Excluded
                   </p>
                 </div>
               </div>
@@ -167,15 +177,15 @@ export default function App() {
           </div>
         </header>
 
-        {/* Main Workspace */}
+        {/* Main Analytics Workspace */}
         <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-4 sm:py-5 space-y-4">
           {metaQuery.isLoading && (
             <div className="panel p-8 flex items-center justify-center gap-3 text-sm text-ink-muted">
               <Loader2 className="w-4 h-4 animate-spin text-signal" />
               <span className="font-mono text-xs">
                 {slowWake
-                  ? 'Connecting to Render Python API (~30s if waking)...'
-                  : 'Initializing telemetry deck...'}
+                  ? 'Connecting to analytics API (~30s if waking)...'
+                  : 'Loading analytics dashboard...'}
               </span>
             </div>
           )}
@@ -190,28 +200,18 @@ export default function App() {
             </div>
           )}
 
-          {/* Always allow Sync & Upload tab even if DB is empty so user can drop first Excel right away! */}
-          {metaQuery.data && !maxDate && activeTab !== 'health' && (
-            <div className="panel p-10 text-center space-y-3">
-              <h2 className="font-display text-lg font-bold text-ink-primary">No breach snapshots yet</h2>
+          {metaQuery.data && !maxDate && (
+            <div className="panel p-10 text-center space-y-2">
+              <h2 className="font-display text-lg font-bold text-ink-primary">No breach data available yet</h2>
               <p className="text-sm text-ink-muted max-w-md mx-auto">
-                Drop your daily <code>.xlsx</code> workbook in the <strong>Sync &amp; Upload</strong> tab or run{' '}
-                <code>testRunDec28()</code> in Google Apps Script to populate the dashboard.
+                As soon as the automated daily pipeline writes its first snapshot to Supabase, charts and comparisons will appear here automatically.
               </p>
-              <button
-                type="button"
-                onClick={() => setActiveTab('health')}
-                className="inline-flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-semibold text-white"
-                style={{ backgroundColor: 'var(--accent-signal)' }}
-              >
-                Open Sync &amp; Upload
-              </button>
             </div>
           )}
 
-          {metaQuery.data && (maxDate || activeTab === 'health') && (
+          {metaQuery.data && maxDate && filters.start_date && (
             <>
-              {activeTab !== 'health' && maxDate && filters.start_date && (
+              {activeTab !== 'health' && activeTab !== 'compare' && (
                 <FilterBar
                   filters={filters}
                   onChange={updateFilters}
@@ -224,7 +224,7 @@ export default function App() {
 
               <AnimatePresence mode="wait">
                 <Suspense key={activeTab} fallback={<TabLoader />}>
-                  {activeTab === 'overview' && maxDate && filters.start_date && (
+                  {activeTab === 'overview' && (
                     <Overview
                       filters={filters}
                       totalMappedDcs={totalMappedDcs}
@@ -237,10 +237,13 @@ export default function App() {
                       onSelectLead={(lead) => updateFilters({ mensa_als: [lead] })}
                     />
                   )}
-                  {activeTab === 'hubs' && maxDate && filters.start_date && (
+                  {activeTab === 'compare' && (
+                    <DateComparison filters={filters} maxDate={maxDate} minDate={minDate} />
+                  )}
+                  {activeTab === 'hubs' && (
                     <HubExplorer filters={filters} onApplyFilter={updateFilters} />
                   )}
-                  {activeTab === 'statuses' && maxDate && filters.start_date && (
+                  {activeTab === 'statuses' && (
                     <StatusBreakdown
                       filters={filters}
                       onDrillToHubs={(s) => {
@@ -259,7 +262,7 @@ export default function App() {
         </main>
 
         <footer className="border-t border-line bg-surface/60 py-3 text-center font-mono text-[10px] uppercase tracking-widest text-ink-muted">
-          CPD Breach Monitor · FastAPI + python-calamine · Delivered Excluded
+          CPD Breach Monitor · Read-Only Analytics · Delivered Excluded
         </footer>
 
         <HubDetailDrawer
