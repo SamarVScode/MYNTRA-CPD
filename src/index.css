@@ -2,51 +2,66 @@
 @tailwind components;
 @tailwind utilities;
 
+/* Space-separated RGB channels so Tailwind v3 opacity modifiers (/90, /60, /40) compile cleanly! */
 :root {
-  --bg-canvas: #f5f6f8;
-  --bg-surface: #ffffff;
-  --bg-elevated: #f8f9fb;
-  --border-hairline: #e3e6ec;
-  --text-primary: #0b1220;
-  --text-secondary: #374151;
-  --text-muted: #667085;
-  --accent-signal: #e11d48;
-  --accent-signal-hover: #be123c;
-  --accent-signal-soft: #fff1f2;
+  --bg-canvas-rgb: 245 246 248;
+  --bg-surface-rgb: 255 255 255;
+  --bg-elevated-rgb: 244 246 250;
+  --border-hairline-rgb: 226 230 237;
+  --text-primary-rgb: 11 18 32;
+  --text-secondary-rgb: 55 65 81;
+  --text-muted-rgb: 100 112 132;
+  --accent-signal-rgb: 225 29 72;
+  --accent-signal-hover-rgb: 190 18 60;
+  --accent-signal-soft-rgb: 255 241 242;
+
+  --accent-signal: rgb(var(--accent-signal-rgb));
+  --bg-surface: rgb(var(--bg-surface-rgb));
+  --bg-elevated: rgb(var(--bg-elevated-rgb));
+  --border-hairline: rgb(var(--border-hairline-rgb));
+  --text-primary: rgb(var(--text-primary-rgb));
+  --text-muted: rgb(var(--text-muted-rgb));
   --status-ok: #059669;
   --status-warn: #d97706;
   --status-danger: #dc2626;
   --grid-line: #e9ecf2;
   --dot-color: rgba(15, 23, 42, 0.055);
-  --shadow-panel: 0 1px 2px rgba(11, 18, 32, 0.04), 0 0 0 1px var(--border-hairline);
-  --shadow-float: 0 16px 40px -12px rgba(11, 18, 32, 0.16), 0 0 0 1px var(--border-hairline);
+  --shadow-panel: 0 1px 2px rgba(11, 18, 32, 0.05), 0 0 0 1px rgba(226, 230, 237, 1);
+  --shadow-float: 0 16px 40px -12px rgba(11, 18, 32, 0.16), 0 0 0 1px rgba(226, 230, 237, 1);
 }
 
 .dark {
-  --bg-canvas: #080c14;
-  --bg-surface: #0f1623;
-  --bg-elevated: #151e2f;
-  --border-hairline: #1f2a3f;
-  --text-primary: #f1f5f9;
-  --text-secondary: #cbd5e1;
-  --text-muted: #7f8ea3;
-  --accent-signal: #fb3f64;
-  --accent-signal-hover: #e11d48;
-  --accent-signal-soft: rgba(251, 63, 100, 0.14);
+  --bg-canvas-rgb: 8 12 20;
+  --bg-surface-rgb: 15 22 35;
+  --bg-elevated-rgb: 22 31 48;
+  --border-hairline-rgb: 33 45 68;
+  --text-primary-rgb: 241 245 249;
+  --text-secondary-rgb: 203 213 225;
+  --text-muted-rgb: 132 148 171;
+  --accent-signal-rgb: 251 63 100;
+  --accent-signal-hover-rgb: 225 29 72;
+  --accent-signal-soft-rgb: 76 19 36;
+
+  --accent-signal: rgb(var(--accent-signal-rgb));
+  --bg-surface: rgb(var(--bg-surface-rgb));
+  --bg-elevated: rgb(var(--bg-elevated-rgb));
+  --border-hairline: rgb(var(--border-hairline-rgb));
+  --text-primary: rgb(var(--text-primary-rgb));
+  --text-muted: rgb(var(--text-muted-rgb));
   --status-ok: #10b981;
   --status-warn: #f59e0b;
   --status-danger: #f87171;
   --grid-line: #1b2538;
   --dot-color: rgba(148, 163, 184, 0.08);
-  --shadow-panel: 0 1px 2px rgba(0, 0, 0, 0.35), 0 0 0 1px var(--border-hairline);
-  --shadow-float: 0 24px 60px -16px rgba(0, 0, 0, 0.7), 0 0 0 1px var(--border-hairline);
+  --shadow-panel: 0 1px 2px rgba(0, 0, 0, 0.38), 0 0 0 1px rgba(33, 45, 68, 1);
+  --shadow-float: 0 24px 60px -16px rgba(0, 0, 0, 0.72), 0 0 0 1px rgba(33, 45, 68, 1);
 }
 
 @layer base {
   html,
   body {
-    background-color: var(--bg-canvas);
-    color: var(--text-primary);
+    background-color: rgb(var(--bg-canvas-rgb));
+    color: rgb(var(--text-primary-rgb));
     font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
     background-image: radial-gradient(var(--dot-color) 1px, transparent 1px);
     background-size: 20px 20px;
@@ -55,7 +70,7 @@
 }
 
 .panel {
-  background-color: var(--bg-surface);
+  background-color: rgb(var(--bg-surface-rgb));
   box-shadow: var(--shadow-panel);
   border-radius: 14px;
 }
@@ -64,7 +79,6 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* Smooth thin scrollbars inside dense tables & dropdowns */
 ::-webkit-scrollbar {
   width: 7px;
   height: 7px;
@@ -73,11 +87,11 @@
   background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: var(--border-hairline);
+  background: rgb(var(--border-hairline-rgb));
   border-radius: 999px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: var(--text-muted);
+  background: rgb(var(--text-muted-rgb));
 }
 
 @media (prefers-reduced-motion: reduce) {

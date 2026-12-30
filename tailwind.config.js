@@ -11,18 +11,18 @@ export default {
       },
       colors: {
         signal: {
-          DEFAULT: 'var(--accent-signal)',
-          soft: 'var(--accent-signal-soft)',
-          hover: 'var(--accent-signal-hover)',
+          DEFAULT: 'rgb(var(--accent-signal-rgb) / <alpha-value>)',
+          soft: 'rgb(var(--accent-signal-soft-rgb) / <alpha-value>)',
+          hover: 'rgb(var(--accent-signal-hover-rgb) / <alpha-value>)',
         },
-        surface: 'var(--bg-surface)',
-        elevated: 'var(--bg-elevated)',
-        canvas: 'var(--bg-canvas)',
-        line: 'var(--border-hairline)',
+        surface: 'rgb(var(--bg-surface-rgb) / <alpha-value>)',
+        elevated: 'rgb(var(--bg-elevated-rgb) / <alpha-value>)',
+        canvas: 'rgb(var(--bg-canvas-rgb) / <alpha-value>)',
+        line: 'rgb(var(--border-hairline-rgb) / <alpha-value>)',
         ink: {
-          primary: 'var(--text-primary)',
-          secondary: 'var(--text-secondary)',
-          muted: 'var(--text-muted)',
+          primary: 'rgb(var(--text-primary-rgb) / <alpha-value>)',
+          secondary: 'rgb(var(--text-secondary-rgb) / <alpha-value>)',
+          muted: 'rgb(var(--text-muted-rgb) / <alpha-value>)',
         },
       },
       boxShadow: {

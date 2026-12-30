@@ -1,8 +1,9 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { motion } from 'framer-motion';
 import { ExternalLink, CheckCircle2, AlertTriangle, Clock } from 'lucide-react';
 import { api } from '../api/client.js';
+import Pagination from '../components/Pagination.jsx';
 import { fmtDateTime, fmtFullDate, fmtNum } from '../utils/format.js';
 
 function StatusPill({ status }) {
@@ -32,6 +33,9 @@ function StatusPill({ status }) {
  */
 export default function SyncHealth({ meta, filters }) {
   const recentRuns = meta?.recent_runs || [];
+  const [runsPage, setRunsPage] = useState(0);
+  const [runsPageSize, setRunsPageSize] = useState(10);
+  const pagedRuns = recentRuns.slice(runsPage * runsPageSize, (runsPage + 1) * runsPageSize);
 
   const unmappedQuery = useQuery({
     queryKey: ['unmapped', filters.start_date, filters.end_date],
@@ -164,7 +168,7 @@ export default function SyncHealth({ meta, filters }) {
                   </td>
                 </tr>
               ) : (
-                recentRuns.map((run) => (
+                pagedRuns.map((run) => (
                   <tr key={run.id} className="hover:bg-elevated/70 transition-colors">
                     <td className="py-2.5 px-4 font-mono text-xs font-medium whitespace-nowrap">
                       {fmtFullDate(run.report_date)}
@@ -214,6 +218,15 @@ export default function SyncHealth({ meta, filters }) {
             </tbody>
           </table>
         </div>
+        <Pagination
+          page={runsPage}
+          pageSize={runsPageSize}
+          totalItems={recentRuns.length}
+          onPageChange={setRunsPage}
+          onPageSizeChange={setRunsPageSize}
+          pageSizes={[10, 20]}
+          label="syncs"
+        />
       </div>
     </motion.div>
   );
