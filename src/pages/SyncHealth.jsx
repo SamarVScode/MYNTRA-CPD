@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ExternalLink, CheckCircle2, AlertTriangle, Clock, Play, Loader2, KeyRound } from 'lucide-react';
 import { api } from '../api/client.js';
-import { fmtDateTime, fmtFullDate, fmtNum, subtractDays } from '../utils/format.js';
+import { fmtDateTime, fmtFullDate, fmtNum } from '../utils/format.js';
 
 function StatusPill({ status }) {
   if (status === 'success') {
@@ -29,22 +29,14 @@ function StatusPill({ status }) {
 function ManualIngestionCard({ maxDate }) {
   const queryClient = useQueryClient();
   const defaultDate = maxDate || new Date().toISOString().slice(0, 10);
-  const [mode, setMode] = useState('date');
   const [targetDate, setTargetDate] = useState(defaultDate);
-  const [startDate, setStartDate] = useState(subtractDays(defaultDate, 6));
-  const [endDate, setEndDate] = useState(defaultDate);
   const [force, setForce] = useState(true);
   const [adminKey, setAdminKey] = useState(() => sessionStorage.getItem('cpd_admin_key') || '');
   const [result, setResult] = useState(null);
 
   const mutation = useMutation({
-    mutationFn: () => {
-      const payload =
-        mode === 'backfill'
-          ? { action: 'backfill', start_date: startDate, end_date: endDate, force: false }
-          : { action: 'date', date: targetDate, force };
-      return api.triggerIngest(payload, adminKey.trim());
-    },
+    mutationFn: () =>
+      api.triggerIngest({ action: 'date', date: targetDate, force }, adminKey.trim()),
     onSuccess: (data) => {
       sessionStorage.setItem('cpd_admin_key', adminKey.trim());
       setResult({ ok: true, data });
@@ -67,85 +59,36 @@ function ManualIngestionCard({ maxDate }) {
 
   return (
     <div className="card p-4 space-y-3">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div>
-          <h2 className="text-sm font-semibold text-slate-900">Manual Ingestion Trigger</h2>
-          <p className="text-xs text-slate-500">
-            Calls Render API → GAS Web App to pull Gmail, aggregate (excluding Delivered), and update Supabase
-          </p>
-        </div>
-        <div className="inline-flex rounded-lg border border-slate-300 bg-slate-50 p-0.5">
-          {[
-            { id: 'date', label: 'Single Date' },
-            { id: 'backfill', label: 'Backfill Range' },
-          ].map((opt) => (
-            <button
-              key={opt.id}
-              type="button"
-              onClick={() => setMode(opt.id)}
-              className={`px-2.5 py-1 text-xs font-medium rounded-md transition-colors ${
-                mode === opt.id ? 'bg-blue-700 text-white shadow-sm' : 'text-slate-600 hover:text-slate-900'
-              }`}
-            >
-              {opt.label}
-            </button>
-          ))}
-        </div>
+      <div>
+        <h2 className="text-sm font-semibold text-slate-900">Manual Ingestion Trigger</h2>
+        <p className="text-xs text-slate-500">
+          Calls Render API → GAS to pull Gmail for a specific date, aggregate (excluding Delivered), and update Supabase
+        </p>
       </div>
 
       <form onSubmit={handleSubmit} className="flex flex-wrap items-end gap-3">
-        {mode === 'date' ? (
-          <>
-            <div>
-              <label className="block text-[11px] font-medium text-slate-500 mb-1 uppercase tracking-wide">
-                Report Date
-              </label>
-              <input
-                type="date"
-                required
-                value={targetDate}
-                onChange={(e) => setTargetDate(e.target.value)}
-                className="px-2.5 py-1.5 text-xs border border-slate-300 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
-              />
-            </div>
-            <label className="inline-flex items-center gap-1.5 text-xs text-slate-700 pb-2 cursor-pointer">
-              <input
-                type="checkbox"
-                checked={force}
-                onChange={(e) => setForce(e.target.checked)}
-                className="rounded border-slate-300 text-blue-600 focus:ring-blue-500"
-              />
-              Force re-run (replace existing)
-            </label>
-          </>
-        ) : (
-          <>
-            <div>
-              <label className="block text-[11px] font-medium text-slate-500 mb-1 uppercase tracking-wide">
-                Start Date
-              </label>
-              <input
-                type="date"
-                required
-                value={startDate}
-                onChange={(e) => setStartDate(e.target.value)}
-                className="px-2.5 py-1.5 text-xs border border-slate-300 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
-              />
-            </div>
-            <div>
-              <label className="block text-[11px] font-medium text-slate-500 mb-1 uppercase tracking-wide">
-                End Date
-              </label>
-              <input
-                type="date"
-                required
-                value={endDate}
-                onChange={(e) => setEndDate(e.target.value)}
-                className="px-2.5 py-1.5 text-xs border border-slate-300 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
-              />
-            </div>
-          </>
-        )}
+        <div>
+          <label className="block text-[11px] font-medium text-slate-500 mb-1 uppercase tracking-wide">
+            Report Date
+          </label>
+          <input
+            type="date"
+            required
+            value={targetDate}
+            onChange={(e) => setTargetDate(e.target.value)}
+            className="px-2.5 py-1.5 text-xs border border-slate-300 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+          />
+        </div>
+
+        <label className="inline-flex items-center gap-1.5 text-xs text-slate-700 pb-2 cursor-pointer">
+          <input
+            type="checkbox"
+            checked={force}
+            onChange={(e) => setForce(e.target.checked)}
+            className="rounded border-slate-300 text-blue-600 focus:ring-blue-500"
+          />
+          Force re-run (replace existing)
+        </label>
 
         <div>
           <label className="block text-[11px] font-medium text-slate-500 mb-1 uppercase tracking-wide">
@@ -177,7 +120,7 @@ function ManualIngestionCard({ maxDate }) {
           ) : (
             <>
               <Play className="w-3.5 h-3.5" />
-              {mode === 'backfill' ? 'Queue Backfill' : 'Run Ingestion'}
+              Run Ingestion
             </>
           )}
         </button>
@@ -192,12 +135,7 @@ function ManualIngestionCard({ maxDate }) {
           }`}
         >
           {result.ok ? (
-            result.data.status === 'queued' ? (
-              <span>
-                Queued <strong>{result.data.queued_days}</strong> day(s) ({result.data.start_date} →{' '}
-                {result.data.end_date}). {result.data.message}
-              </span>
-            ) : result.data.status === 'skipped' ? (
+            result.data.status === 'skipped' ? (
               <span>
                 Skipped <strong>{result.data.report_date}</strong> — already ingested (enable "Force re-run" to replace).
               </span>
