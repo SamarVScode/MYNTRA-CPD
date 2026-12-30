@@ -16,9 +16,7 @@ function buildQuery(params = {}) {
 
 async function apiGet(path, params = {}) {
   const url = `${API_BASE}${path}${buildQuery(params)}`;
-  const res = await fetch(url, {
-    headers: { Accept: 'application/json' },
-  });
+  const res = await fetch(url, { headers: { Accept: 'application/json' } });
   if (!res.ok) {
     let msg = `Request failed (${res.status})`;
     try {
@@ -37,10 +35,29 @@ export const api = {
   filters: () => apiGet('/api/dashboard/filters'),
   kpis: (filters) => apiGet('/api/dashboard/kpis', filters),
   trend: (filters) => apiGet('/api/dashboard/trend', filters),
+  zoneTrend: (filters) => apiGet('/api/dashboard/zone-trend', filters),
   hubs: (params) => apiGet('/api/dashboard/hubs', params),
   statuses: (filters) => apiGet('/api/dashboard/statuses', filters),
   statusTrend: (filters) => apiGet('/api/dashboard/status-trend', filters),
   unmapped: (range) => apiGet('/api/dashboard/unmapped', range),
+  ingestExcel: async (file, reportDate, adminKey) => {
+    const form = new FormData();
+    form.append('file', file);
+    form.append('report_date', reportDate);
+    const res = await fetch(`${API_BASE}/api/internal/ingest-excel`, {
+      method: 'POST',
+      headers: {
+        Accept: 'application/json',
+        'X-Admin-Key': adminKey || '',
+      },
+      body: form,
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      throw new Error(data?.error || `Upload failed (${res.status})`);
+    }
+    return data;
+  },
   triggerIngest: async (body, adminKey) => {
     const res = await fetch(`${API_BASE}/api/internal/trigger-ingest`, {
       method: 'POST',

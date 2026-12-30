@@ -1,24 +1,33 @@
 /** @type {import('tailwindcss').Config} */
 export default {
+  darkMode: 'class',
   content: ['./index.html', './src/**/*.{js,jsx}'],
   theme: {
     extend: {
       fontFamily: {
-        sans: ['Inter', 'system-ui', '-apple-system', 'Segoe UI', 'sans-serif'],
+        display: ['"Space Grotesk"', 'system-ui', 'sans-serif'],
+        sans: ['"Plus Jakarta Sans"', 'system-ui', 'sans-serif'],
+        mono: ['"JetBrains Mono"', 'ui-monospace', 'monospace'],
       },
       colors: {
+        signal: {
+          DEFAULT: 'var(--accent-signal)',
+          soft: 'var(--accent-signal-soft)',
+          hover: 'var(--accent-signal-hover)',
+        },
+        surface: 'var(--bg-surface)',
+        elevated: 'var(--bg-elevated)',
+        canvas: 'var(--bg-canvas)',
+        line: 'var(--border-hairline)',
         ink: {
-          900: '#0f172a',
-          700: '#334155',
-          500: '#64748b',
-          400: '#94a3b8',
+          primary: 'var(--text-primary)',
+          secondary: 'var(--text-secondary)',
+          muted: 'var(--text-muted)',
         },
-        brand: {
-          600: '#1e40af',
-          500: '#2563eb',
-          100: '#dbeafe',
-          50: '#eff6ff',
-        },
+      },
+      boxShadow: {
+        panel: 'var(--shadow-panel)',
+        float: 'var(--shadow-float)',
       },
     },
   },

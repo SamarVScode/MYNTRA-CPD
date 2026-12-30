@@ -1,5 +1,6 @@
 import React, { useMemo } from 'react';
-import { RotateCcw } from 'lucide-react';
+import { motion } from 'framer-motion';
+import { RotateCcw, Sparkles } from 'lucide-react';
 import MultiSelect from './MultiSelect.jsx';
 import { subtractDays } from '../utils/format.js';
 
@@ -10,10 +11,33 @@ const PRESETS = [
   { id: '45d', label: '45D', days: 44 },
 ];
 
+const SMART_CHIPS = [
+  { id: 'all', label: 'All Breaches', match: () => [] },
+  {
+    id: 'heavy',
+    label: 'HeavyLoad',
+    match: (all) => all.filter((s) => s.toLowerCase().includes('heavy')),
+  },
+  {
+    id: 'not_attended',
+    label: 'Not Attended',
+    match: (all) => all.filter((s) => s.toLowerCase().includes('not_attended')),
+  },
+  {
+    id: 'misroute',
+    label: 'Misroutes',
+    match: (all) => all.filter((s) => s.toLowerCase().includes('misroute')),
+  },
+  {
+    id: 'untraceable',
+    label: 'Untraceable',
+    match: (all) => all.filter((s) => s.toLowerCase().includes('untraceable')),
+  },
+];
+
 export default function FilterBar({ filters, onChange, onReset, filterOptions, maxDate, minDate }) {
   const hierarchy = filterOptions?.hierarchy || [];
 
-  // Instant client-side cascading dropdowns from the compact dc_mapping hierarchy
   const cascading = useMemo(() => {
     const byZone = filters.zones.length
       ? hierarchy.filter((h) => filters.zones.includes(h.zone))
@@ -37,7 +61,14 @@ export default function FilterBar({ filters, onChange, onReset, filterOptions, m
       dc_codes: uniq(bySrc.map((h) => h.dc_code)),
       statuses: filterOptions?.statuses || [],
     };
-  }, [hierarchy, filterOptions, filters.zones, filters.mensa_cls, filters.mensa_als, filters.source_dcs]);
+  }, [
+    hierarchy,
+    filterOptions,
+    filters.zones,
+    filters.mensa_cls,
+    filters.mensa_als,
+    filters.source_dcs,
+  ]);
 
   const activeFilterCount =
     filters.zones.length +
@@ -55,83 +86,110 @@ export default function FilterBar({ filters, onChange, onReset, filterOptions, m
   };
 
   return (
-    <div className="card p-3.5 sm:p-4 space-y-3">
-      {/* Row 1: Date range presets + custom date inputs */}
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div className="flex flex-wrap items-end gap-2">
-          <div>
-            <span className="block text-[11px] font-medium text-slate-500 mb-1 uppercase tracking-wide">
-              Quick Range
-            </span>
-            <div className="inline-flex rounded-lg border border-slate-300 bg-slate-50 p-0.5">
-              {PRESETS.map((p) => {
-                const targetStart = maxDate
-                  ? minDate && subtractDays(maxDate, p.days) < minDate
-                    ? minDate
-                    : subtractDays(maxDate, p.days)
-                  : '';
-                const isActive =
-                  maxDate && filters.end_date === maxDate && filters.start_date === targetStart;
-                return (
-                  <button
-                    key={p.id}
-                    type="button"
-                    onClick={() => applyPreset(p.days)}
-                    className={`px-2.5 py-1 text-xs font-medium rounded-md transition-colors ${
-                      isActive
-                        ? 'bg-blue-700 text-white shadow-sm'
-                        : 'text-slate-600 hover:text-slate-900'
-                    }`}
-                  >
-                    {p.label}
-                  </button>
-                );
-              })}
-            </div>
+    <motion.div
+      initial={{ opacity: 0, y: 6 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.3 }}
+      className="panel p-3.5 sm:p-4 space-y-3"
+    >
+      {/* Top row: Date range pill + Smart status chips + Reset */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center gap-2.5">
+          {/* Animated layoutId date range switcher */}
+          <div className="inline-flex items-center rounded-lg border border-line bg-elevated p-0.5">
+            {PRESETS.map((p) => {
+              const targetStart = maxDate
+                ? minDate && subtractDays(maxDate, p.days) < minDate
+                  ? minDate
+                  : subtractDays(maxDate, p.days)
+                : '';
+              const isActive =
+                maxDate && filters.end_date === maxDate && filters.start_date === targetStart;
+              return (
+                <button
+                  key={p.id}
+                  type="button"
+                  onClick={() => applyPreset(p.days)}
+                  className={`relative px-2.5 py-1 text-xs font-mono font-medium rounded-md transition-colors ${
+                    isActive ? 'text-white' : 'text-ink-muted hover:text-ink-primary'
+                  }`}
+                >
+                  {isActive && (
+                    <motion.span
+                      layoutId="datePresetPill"
+                      transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+                      className="absolute inset-0 rounded-md"
+                      style={{ backgroundColor: 'var(--accent-signal)' }}
+                    />
+                  )}
+                  <span className="relative z-10">{p.label}</span>
+                </button>
+              );
+            })}
           </div>
 
-          <div>
-            <label className="block text-[11px] font-medium text-slate-500 mb-1 uppercase tracking-wide">
-              From
-            </label>
+          <div className="flex items-center gap-1.5 text-xs font-mono">
             <input
               type="date"
               value={filters.start_date}
               min={minDate || undefined}
               max={filters.end_date || maxDate || undefined}
               onChange={(e) => onChange({ start_date: e.target.value })}
-              className="px-2.5 py-1.5 text-xs border border-slate-300 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+              className="px-2 py-1 text-xs border border-line rounded-lg bg-elevated text-ink-primary focus:outline-none focus:ring-2 focus:ring-signal/40"
             />
-          </div>
-          <div>
-            <label className="block text-[11px] font-medium text-slate-500 mb-1 uppercase tracking-wide">
-              To
-            </label>
+            <span className="text-ink-muted">→</span>
             <input
               type="date"
               value={filters.end_date}
               min={filters.start_date || minDate || undefined}
               max={maxDate || undefined}
               onChange={(e) => onChange({ end_date: e.target.value })}
-              className="px-2.5 py-1.5 text-xs border border-slate-300 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+              className="px-2 py-1 text-xs border border-line rounded-lg bg-elevated text-ink-primary focus:outline-none focus:ring-2 focus:ring-signal/40"
             />
           </div>
         </div>
 
-        {activeFilterCount > 0 && (
-          <button
-            type="button"
-            onClick={onReset}
-            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium text-slate-600 hover:text-slate-900 hover:bg-slate-100 rounded-lg"
-          >
-            <RotateCcw className="w-3.5 h-3.5" />
-            Reset filters ({activeFilterCount})
-          </button>
-        )}
+        {/* Smart one-click status chips */}
+        <div className="flex flex-wrap items-center gap-1.5">
+          <Sparkles className="w-3.5 h-3.5 text-ink-muted mr-0.5 hidden sm:block" />
+          {SMART_CHIPS.map((chip) => {
+            const matched = chip.match(cascading.statuses);
+            const active =
+              chip.id === 'all'
+                ? filters.statuses.length === 0
+                : matched.length > 0 &&
+                  matched.length === filters.statuses.length &&
+                  matched.every((m) => filters.statuses.includes(m));
+            return (
+              <button
+                key={chip.id}
+                type="button"
+                onClick={() => onChange({ statuses: matched })}
+                className={`px-2.5 py-1 rounded-full text-[11px] font-medium border transition-all ${
+                  active
+                    ? 'border-signal bg-signal-soft text-signal font-semibold'
+                    : 'border-line bg-surface text-ink-secondary hover:border-ink-muted/50'
+                }`}
+              >
+                {chip.label}
+              </button>
+            );
+          })}
+          {activeFilterCount > 0 && (
+            <button
+              type="button"
+              onClick={onReset}
+              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-medium text-ink-muted hover:text-ink-primary hover:bg-elevated ml-1"
+            >
+              <RotateCcw className="w-3 h-3" />
+              Reset ({activeFilterCount})
+            </button>
+          )}
+        </div>
       </div>
 
-      {/* Row 2: Cascading hierarchy & status filters */}
-      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5">
+      {/* Cascading dropdown grid */}
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5 pt-2 border-t border-line">
         <MultiSelect
           label="Zone"
           options={cascading.zones}
@@ -169,6 +227,6 @@ export default function FilterBar({ filters, onChange, onReset, filterOptions, m
           onChange={(statuses) => onChange({ statuses })}
         />
       </div>
-    </div>
+    </motion.div>
   );
 }

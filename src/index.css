@@ -2,16 +2,89 @@
 @tailwind components;
 @tailwind utilities;
 
+:root {
+  --bg-canvas: #f5f6f8;
+  --bg-surface: #ffffff;
+  --bg-elevated: #f8f9fb;
+  --border-hairline: #e3e6ec;
+  --text-primary: #0b1220;
+  --text-secondary: #374151;
+  --text-muted: #667085;
+  --accent-signal: #e11d48;
+  --accent-signal-hover: #be123c;
+  --accent-signal-soft: #fff1f2;
+  --status-ok: #059669;
+  --status-warn: #d97706;
+  --status-danger: #dc2626;
+  --grid-line: #e9ecf2;
+  --dot-color: rgba(15, 23, 42, 0.055);
+  --shadow-panel: 0 1px 2px rgba(11, 18, 32, 0.04), 0 0 0 1px var(--border-hairline);
+  --shadow-float: 0 16px 40px -12px rgba(11, 18, 32, 0.16), 0 0 0 1px var(--border-hairline);
+}
+
+.dark {
+  --bg-canvas: #080c14;
+  --bg-surface: #0f1623;
+  --bg-elevated: #151e2f;
+  --border-hairline: #1f2a3f;
+  --text-primary: #f1f5f9;
+  --text-secondary: #cbd5e1;
+  --text-muted: #7f8ea3;
+  --accent-signal: #fb3f64;
+  --accent-signal-hover: #e11d48;
+  --accent-signal-soft: rgba(251, 63, 100, 0.14);
+  --status-ok: #10b981;
+  --status-warn: #f59e0b;
+  --status-danger: #f87171;
+  --grid-line: #1b2538;
+  --dot-color: rgba(148, 163, 184, 0.08);
+  --shadow-panel: 0 1px 2px rgba(0, 0, 0, 0.35), 0 0 0 1px var(--border-hairline);
+  --shadow-float: 0 24px 60px -16px rgba(0, 0, 0, 0.7), 0 0 0 1px var(--border-hairline);
+}
+
 @layer base {
+  html,
   body {
-    @apply bg-slate-50 text-slate-900 font-sans;
+    background-color: var(--bg-canvas);
+    color: var(--text-primary);
+    font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+    background-image: radial-gradient(var(--dot-color) 1px, transparent 1px);
+    background-size: 20px 20px;
+    -webkit-font-smoothing: antialiased;
   }
+}
+
+.panel {
+  background-color: var(--bg-surface);
+  box-shadow: var(--shadow-panel);
+  border-radius: 14px;
 }
 
 .tabular-nums {
   font-variant-numeric: tabular-nums;
 }
 
-.card {
-  @apply bg-white border border-slate-200 rounded-xl shadow-sm;
+/* Smooth thin scrollbars inside dense tables & dropdowns */
+::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: var(--border-hairline);
+  border-radius: 999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--text-muted);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
 }
